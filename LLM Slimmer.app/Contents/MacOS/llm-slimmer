@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../../.."
+python_path=".venv/bin/python"
+if [ ! -x "$python_path" ]; then
+    python_path="../.venv/bin/python"
+fi
+exec "$python_path" runtime/launcher.py

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qwen3 8B ｜ 1層ずつ削除した影響</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f8;color:#142c41;font:15px/1.75 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1230px,95%);margin:auto;padding:35px 0 70px}h1,h2,h3,p{margin:0 0 .65em}h1{line-height:1.4;font-size:clamp(24px,4vw,38px)}
+h2{margin-top:36px;font-size:22px}h3{font-size:16px}small,b,a{color:#086866}
+.cards,.pair{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.cards div,.paper,.pair div{background:white;border:1px solid #dae1e6;border-radius:12px;padding:16px}
+.cards strong{display:block;font-size:26px;line-height:1.45}
+.paper{padding:0;overflow:auto;max-height:76vh}table{border-collapse:separate;border-spacing:0;width:100%;white-space:nowrap}
+td,th{text-align:right;padding:7px 10px;border-bottom:1px solid #e6ebf0}th{position:sticky;top:0;z-index:1;color:#fff;background:#17394c;font-size:13px}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0}td:first-child{background:#fff}th:first-child{z-index:2}
+tr:hover td,tr.sel td{background-color:#e1f1ee}tr.sel td:first-child{box-shadow:inset 4px 0 #0a8378}
+button,select{cursor:pointer;background:white;color:#0c676a;font:inherit;padding:5px 10px;border-radius:6px;border:1px solid #aec2c8}
+button:hover,button:focus{color:#fff;background:#07595e}td button{border:none;padding:0 8px;font-weight:700}
+.pair{grid-template-columns:repeat(2,minmax(0,1fr))}.pair div+div{border-top:4px solid #147e76}
+pre{max-height:45vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:14px 0}
+#detail{scroll-margin-top:12px}.tag{font-weight:700;font-size:13px;color:#14716c;letter-spacing:.07em}
+#grid td,#grid th{padding:2px;font-size:11px;text-align:center}
+#grid td:first-child{min-width:48px}#grid button{display:block;width:100%;min-width:24px;font-size:12px;padding:1px;color:#132f3d}
+details{margin:10px 0}summary{cursor:pointer;color:#0a6664}
+.judge{display:block;padding:.65em .85em;border-radius:7px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.good{background:#daf3e9;color:#095947}.mid{background:#fff1c9;color:#754b00}.bad{background:#fce2e0;color:#942a25}.none{background:#e9edf3;color:#425365}
+#refs{background:#e6eff6;border-radius:8px;padding:12px 16px}nav{display:flex;flex-wrap:wrap;gap:18px;margin:1em 0}
+.controls select{max-width:100%}#grid button:hover{outline:2px solid #086866}
+@media(max-width:760px){.cards{grid-template-columns:1fr 1fr}.pair{grid-template-columns:1fr}.cards strong{font-size:21px}}
+</style>
+<main>
+<div class="tag">QWEN3-8B-JA-EN-126414-8BIT-RANKED　／　36 → 35 層</div>
+<h1>1層ずつ外したときの回答の変化</h1>
+<p>毎回36層版に戻して、指定した1層だけを外した。Block番号は元の0始まり。12英文に4種類の質問を行い、各回答を元のモデルと比較した。</p>
+<nav><a href="#quality">内容の正誤</a><a href="#detail">回答と判定理由</a><a href="#map">設問別の変化</a><a href="#wording">文面の統計</a><a href="quality.csv">全判定 CSV</a></nav>
+<section id="quality">
+<h2>内容の正誤 ｜ 36層と35層の比較</h2>
+<p>英文と設問に照らして、AIが各回答の要点を評価した。「翻訳＋解説」は2項目に分け、1条件あたり翻訳24、解説24、追加質問12の計60項目を比べた。36層の同じ60項目を各条件の基準に使った。</p>
+<p><b>○ 正しい　△ 一部正しい　× 誤り　— 採点不可　？ 未評価</b></p>
+<div class="paper"><table id="qsummary"></table></div>
+<p id="selfscore"></p>
+<details><summary>判定基準と集計方法</summary>
+<p>翻訳では人物、出来事、時間関係、意味の抜けと日本語の成立を確認。解説では主要な構文、時制・品詞、意味の説明を確認。追加質問では問いに対する結論と、求められた根拠を確認した。自然な言い換えは許容し、内容を中心に評価した。模範例以外にも正しい表現がある。</p>
+<p>○は要点を満たすもの、△は主要な意味が読み取れるが一部に誤りや不足があるもの、×は中心的な内容が誤っているもの。空回答、上限打ち切り、分離できない回答は「—」。打ち切り前に完結した訳は個別に採点した。置換文字があっても読める箇所は内容を評価した。正答数は○だけを数え、分母には全項目を含めた。</p>
+<p>改善・悪化は × → △ → ○ の順で比較し、採点不可と未評価は分けた。両方○なら要点一致。同じ誤りを確認できた場合にも明記した。同じ点数だけでは意味の一致を判断できない。採点は今回の設問と回答に限ったAIによる判断で、専門家の校閲は受けていない。</p>
+</details>
+<div class="controls"><label>表示順 <select id="qsort"><option value="block">Block番号</option><option value="correct35">削除後の○が多い順</option><option value="t_correct">翻訳の○が多い順</option><option value="g_correct">解説の○が多い順</option><option value="f_correct">追加質問の○が多い順</option><option value="lost_correct">元の○を失った数が少ない順</option></select></label><small>Block番号を押すと回答に移動します。</small></div>
+<div class="paper"><table id="qtable"></table></div>
+<p>「元の○を失った数」は○から△・×・採点不可に変わった合計。改善した項目との相殺はしない。</p>
+</section>
+<h2 id="wording">文面と生成量の変化</h2>
+<div id="cards" class="cards"></div>
+<div class="paper"><table id="tasks"></table></div>
+<p id="history"></p>
+<div class="pair"><div><h3>文面が近い上位3条件</h3><p id="best"></p><small>各条件の数字を押すと、訳文を比較できます。</small></div>
+<div><h3>出力異常を含んだ条件</h3><p id="errors"></p><small>打ち切り、空回答、置換文字（�）のいずれかがある条件。異常の種類は重複します。</small></div></div>
+<h2>削除したBlockごとの比較</h2>
+<p>4課題の列は、各12件のうち文面が変化した件数。編集率は文字の挿入・置換・削除の最少回数を長い方の文字数で割り、設問ごとに等しく平均した。小さいほど元に近い。<b>変化率も編集率も誤答率を示すものではない。</b></p>
+<div class="controls"><label>並べ替え <select id="sort"><option value="block">Block番号</option><option value="edit_mean_pct">平均編集率が低い順</option><option value="changed">変化が少ない順</option><option value="truncated">打ち切りが多い順</option><option value="baseline_answer_l2">元の層の変化量が小さい順</option></select></label><small>Block番号から回答を確認できます。</small></div>
+<div class="paper"><table id="ranking"></table></div>
+<p>元のL2は、36層版の回答部分における当該層の平均相対変化量。100 × ‖出力 − 入力‖₂ / ‖入力‖₂ で算出した。</p>
+<section id="detail">
+<h2>回答を読み比べる</h2>
+<div class="controls"><label>削除したBlock <select id="block"></select></label><select aria-label="課題" id="task"></select><select aria-label="英文" id="question"></select><button id="next">次の設問 →</button></div>
+<h3 id="sentence"></h3><p id="prompt"></p>
+<div id="refs"></div>
+<div class="pair"><div><h3>36層 ｜ 元の回答</h3><section id="left"></section><pre id="before"></pre></div><div><h3 id="caption"></h3><section id="right"></section><pre id="after"></pre></div></div>
+<div class="controls"><label>このBlockで探す <select id="filter"><option>悪化</option><option>改善</option><option>判定不可</option><option>同評価</option></select></label><button id="jump">次の該当回答へ</button><small id="hits"></small></div>
+<details id="extra"><summary>追加質問の履歴と、35層版自身の解説を使った場合の回答</summary>
+<b>共通の解説</b><pre id="old"></pre><b>35層版の解説</b><pre id="new"></pre><b>35層版自身の解説を使った回答</b><section id="altgrade"></section><pre id="alt"></pre></details>
+</section>
+<h2 id="map">削除の影響が大きい設問と層</h2>
+<div class="controls"><select id="mode" aria-label="比較指標"><option value="grades">正誤の変化（削除前 → 後）</option><option value="answers">設問ごとの編集率（%）</option><option value="layers">質問部分の各層の相対L2差（ポイント）</option></select></div>
+<p id="guide"></p>
+<div class="paper"><table id="grid"></table></div>
+<h2>計測条件とデータ</h2>
+<p>MLX 8bit・Thinkingオフ・greedy・最大512トークン。履歴を含めて入力IDを照合した。比較対象は前後の空白を除いた回答全文。回答部分の層別統計には、各モデルが生成した文や長さの違いも含まれる。打ち切りは上限到達、空欄は復号後の空回答、�ありは置換文字を1つ以上含む回答の件数。12英文を繰り返し使っているため、結果は今回の設問に限られる。</p>
+<a href="summary.csv">層別集計</a>　<a href="tasks.csv">課題別集計</a>　<a href="answers.csv">全回答</a>　<a href="followup_self.csv">履歴を変えた追加質問</a>　<a href="layer_diffs.csv">残存層の変化</a>　<a href="stats.json">統計JSON</a>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const $=id=>document.getElementById(id), d=JSON.parse($('data').textContent), o=d.overall;
+const num=x=>x.toLocaleString('ja-JP'), pct=x=>x.toFixed(1)+'%', tasks=Object.keys(d.labels);
+const lookup=new Map(d.cases.map(c=>[c.slice(0,3).join('/'),c]));
+const get=(b,t,q)=>lookup.get([b,t,q].join('/'));
+const reviews=new Map(d.cases.map((c,i)=>[c,d.reviews[i]]));
+const marks=c=>reviews.get(c);
+const colors={'○':'good','△':'mid','×':'bad'};
+const chip=(mark,txt)=>'<span class="judge '+(colors[mark]||'none')+'">'+txt+'</span>';
+function safe(s){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
+function judge(c,side){
+ return marks(c).map(r=>chip(r['grade'+side],r.part+'　'+r['grade'+side]+'　'+safe(r['reason'+side]))).join('');
+}
+function renderQuality(){
+ const n=d.blocks.length;
+ table('qsummary',['項目','36層 ○ / 1条件','35層 ○ / 全条件','35層 △','35層 ×','採点不可','未評価'],[...Object.entries(d.by_part),['合計',d.quality]].map(([label,r])=>[
+ label,r.correct36/n+' / '+r.items/n+'　'+pct(100*r.correct36/r.items),r.correct35+' / '+r.items+'　'+pct(100*r.correct35/r.items),r.partial35,r.wrong35,r.unusable35,r.unknown35]));
+ const s=d.self_quality;
+ $('selfscore').textContent='別集計 ｜ 35層自身の解説を使った追加質問は、○ '+s.correct35+' / '+s.items+' 件。上の表は共通の履歴で比較。';
+ const k=$('qsort').value;
+ const order=d.blocks.slice().sort((a,b)=>(a[k]-b[k])*(k==='block'||k==='lost_correct'?1:-1)||a.block-b.block);
+ table('qtable',['削除','○ 合計 前→後','翻訳 ○','解説 ○','追加 ○','△','×','改善','悪化','判定不可','元の○を失った数'],order.map(r=>[
+ '<button data-block="'+r.block+'">'+r.block+'</button>',r.correct36+' → '+r.correct35,r.t_correct,r.g_correct,r.f_correct,r.partial35,r.wrong35,r.improved,r.worse,r.unavailable,r.lost_correct]));
+ document.querySelectorAll('#qtable button').forEach(btn=>{
+  btn.onclick=()=>openCase(btn.dataset.block);
+  btn.closest('tr').classList.toggle('sel',btn.dataset.block===$('block').value);
+ });
+}
+function matches(){
+ return d.cases.filter(c=>String(c[0])===$('block').value && c[1]!=='followup_self' && marks(c).some(r=>r.change===$('filter').value));
+}
+function updateHits(){
+ const count=matches().length;
+ $('hits').textContent=count+' / 48 回答';
+ $('jump').disabled=count===0;
+}
+function table(id,heads,rows){
+ $(id).innerHTML='<thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody>';
+}
+$('cards').innerHTML=[['削除条件',d.blocks.length+' / 36'],['固定入力での比較',num(o.n)+' 件'],['文面が変化',num(o.changed)+' 件'],['上限到達',num(o.truncated)+' 件']].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('');
+table('tasks',['課題','一致','変化','変化率','平均編集率','出力トークン増減','打ち切り','空欄','�あり'],[...tasks,'total'].map(t=>{
+ const a=t==='total'?o:d.tasks[t];return [d.labels[t]||'全体',a.same,a.changed,pct(a.changed_pct),pct(a.edit_mean_pct),pct(a.token_change_pct),a.truncated,a.empty,a.replacement];
+}));
+$('history').textContent='別集計 ｜ 35層版自身の解説を履歴にした追加質問は、36層版と比べて '+d.tasks.followup_self.changed+' / '+d.tasks.followup_self.n+' 件が変化。35層版のまま履歴だけを替えると '+d.history_changed+' 件が変化。';
+for (const r of d.blocks) $('block').add(new Option(r.block,r.block));
+for (const [k,v] of Object.entries(d.labels)) $('task').add(new Option(v,k));
+d.questions.forEach((q,i)=>$('question').add(new Option((i+1)+'　'+q.topic,i+1)));
+function ranking(){
+ const k=$('sort').value, rows=d.blocks.slice().sort((a,b)=>(a[k]-b[k])*(k==='truncated'?-1:1)||a.block-b.block);
+ table('ranking',['削除','変化 / 48','変化率','平均編集率','翻訳','解説','両方','追加','出力 tokens','増減','打ち切り','空欄','�あり','元のL2'],rows.map(r=>[
+ '<button data-block="'+r.block+'">'+r.block+'</button>',r.changed,pct(r.changed_pct),pct(r.edit_mean_pct),...tasks.map(t=>r[t+'_changed']),num(r.tokens35),pct(r.token_change_pct),r.truncated,r.empty,r.replacement,pct(r.baseline_answer_l2)]));
+ document.querySelectorAll('#ranking button').forEach(btn=>{btn.onclick=()=>openCase(btn.dataset.block);btn.closest('tr').classList.toggle('sel',btn.dataset.block===$('block').value)});
+}
+function show(){
+ const b=$('block').value,t=$('task').value,q=$('question').value,c=get(b,t,q),ex=d.questions[q-1];
+ $('sentence').textContent=ex.sentence;
+ $('prompt').textContent=t==='followup'?ex.followup:d.instructions[t];
+ $('refs').innerHTML=marks(c).map(r=>'<b>'+r.part+'　'+r.grade36+' → '+r.grade35+'　'+r.change+'　｜　'+r.agreement+'</b><br>参考例　'+safe(r.reference||'未登録')).join('<hr>');
+ $('left').innerHTML=judge(c,'36');$('right').innerHTML=judge(c,'35');
+ $('altgrade').innerHTML=judge(get(b,'followup_self',q),'35');
+ $('before').textContent=c[4];$('after').textContent=c[5]||'（空回答）';
+ $('caption').textContent='Block '+b+' を削除 ｜ 編集率 '+pct(c[3])+' ・ '+c[7]+' tokens'+(c[6]?' ・ 上限到達':'');
+ $('extra').hidden=t!=='followup'; $('old').textContent=get(b,'grammar',q)[4];$('new').textContent=get(b,'grammar',q)[5];$('alt').textContent=get(b,'followup_self',q)[5];
+ ranking();renderQuality();updateHits();
+}
+function openCase(b,t,q){$('block').value=b;if(t){$('task').value=t;$('question').value=q}show();$('detail').scrollIntoView()}
+function grid(){
+ if($('mode').value==='grades'){
+  $('guide').textContent='各マスは削除前→削除後。緑は改善、赤は悪化、灰色は判定不可。翻・解・追は単独の課題、両訳・両解は同時に尋ねた場合。選ぶと回答と理由を表示します。';
+  const cols=[['translation','翻',0],['grammar','解',0],['both','両訳',0],['both','両解',1],['followup','追',0]]
+   .flatMap(([t,label,i])=>d.questions.map((q,j)=>[t,label+(j+1),i,j+1]));
+  table('grid',['削除',...cols.map(c=>c[1])],d.blocks.map(({block:b})=>[b,...cols.map(([t,label,i,q])=>{
+   const r=marks(get(b,t,q))[i],bg=({'改善':'#b8ebd6','悪化':'#ffccc4','判定不可':'#dfe4ea'})[r.change]||'#f4f8fb';
+   return '<button style="background:'+bg+'" data-case="'+[b,t,q].join('/')+'" title="'+label+' '+r.change+'">'+r.grade36+'→'+r.grade35+'</button>';
+  })]));
+  document.querySelectorAll('#grid button').forEach(btn=>btn.onclick=()=>openCase(...btn.dataset.case.split('/')));
+  return;
+ }
+ const layer=$('mode').value==='layers', delta=new Map(d.layers.map(([b,k,v])=>[b+'/'+k,v]));
+ $('guide').textContent=layer?'行は削除したBlock、列は残った元のBlock。36層版と比べて増加は橙、減少は青。色の濃さは±5ポイントで上限。':'行は削除したBlock、列は英文の番号。翻＝翻訳、解＝解説、両＝両方、追＝追加質問。濃い橙ほど文面の変化が大きい。数値から回答を確認できます。';
+ const cols=layer?Array.from({length:36},(_,i)=>i):tasks.flatMap(t=>d.questions.map((q,i)=>[t,i+1]));
+ table('grid',['削除',...cols.map(c=>layer?c:(c[0]==='both'?'両':d.labels[c[0]][0])+c[1])],d.blocks.map(({block:b})=>[b,...cols.map(c=>{
+ const v=layer?delta.get(b+'/'+c):get(b,...c)[3];if(v==null)return '—';
+ const color=v<0?'70,150,205':'244,140,67',opacity=Math.min(0.85,Math.abs(v)/(layer?6:110));
+ const style='background:rgba('+color+','+opacity+')';
+ return layer?'<div style="'+style+'" title="'+v+'">'+v.toFixed(1)+'</div>':'<button style="'+style+'" data-case="'+[b,...c].join('/')+'">'+Math.round(v)+'</button>';
+ })]));
+ document.querySelectorAll('#grid button').forEach(btn=>btn.onclick=()=>openCase(...btn.dataset.case.split('/')));
+}
+$('sort').onchange=ranking;$('mode').onchange=grid;
+$('qsort').onchange=renderQuality;$('filter').onchange=updateHits;
+$('jump').onclick=()=>{
+ const list=matches(),i=list.indexOf(get($('block').value,$('task').value,$('question').value));
+ if(list.length)openCase(...list[(i+1)%list.length].slice(0,3));
+};
+for(const k of ['block','task','question'])$(k).onchange=show;
+$('next').onclick=()=>{$('question').selectedIndex=($('question').selectedIndex+1)%d.questions.length;show()};
+for(const r of d.blocks.slice().sort((a,b)=>a.edit_mean_pct-b.edit_mean_pct).slice(0,3)){
+ const btn=document.createElement('button');btn.textContent='Block '+r.block+'　'+pct(r.edit_mean_pct);
+ btn.onclick=()=>openCase(r.block,'translation',1);$('best').append(btn,' ');
+}
+$('errors').textContent=d.blocks.filter(r=>r.truncated||r.empty||r.replacement).map(r=>'Block '+r.block).join('、')||'該当なし';
+$('block').value=d.blocks.some(r=>r.block===16)?'16':String(d.blocks[0].block);
+$('task').value='both';
+show();grid();
+</script>
+</html>

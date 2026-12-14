@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>検証回答の比較 ｜ $dest</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#183042;font:15px/1.65 system-ui,"Yu Gothic UI",sans-serif}
+main{max-width:1200px;margin:auto;padding:30px 4% 80px}header,article{overflow-wrap:anywhere}
+header{color:white;background:#153348;padding:26px 30px;border-radius:16px}
+h1,h2,h3,p{margin:0}h1{font-size:26px;margin-bottom:8px}header p{color:#c4dce6;font-size:13px}
+strong{color:#96e7de;font-weight:600;letter-spacing:.05em}
+.stats{display:flex;flex-wrap:wrap;gap:8px 28px;margin:18px 0 8px}.stats b{font-size:23px;margin-right:5px}
+nav{position:sticky;top:0;background:#f3f6f8;padding:16px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+input,select{min-width:0;padding:9px 12px;font:inherit;border:1px solid #cad5dd;border-radius:8px;background:white;color:inherit}
+input{flex:1 1 220px}output{font-size:14px;font-weight:600}
+article{background:white;border:1px solid #dce5eb;border-radius:14px;padding:22px 24px;margin-bottom:18px}
+.meta,h3,small,article p{color:#526a7a}.meta,h3{font-size:13px;font-weight:600}.meta b{float:right;color:#925000;background:#fff1d6;border-radius:5px;padding:1px 9px}
+.same .meta b{color:#046e60;background:#dcf6f0}.warn{color:#ad371e;margin-left:10px}
+h2{font-size:19px;margin:8px 0 4px;line-height:1.45}h2,p,.answer{white-space:pre-wrap}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+section{min-width:0;background:#f3f6fa;padding:15px 17px;border-radius:10px}section+section{background:#edf8f6}section+section h3{color:#06736b}
+small{float:right;font-size:12px;font-weight:400}.answer{margin-top:8px;line-height:1.85}
+@media(max-width:740px){.pair{grid-template-columns:1fr}header,article{padding:16px}nav{position:static}main{padding-top:14px}}
+@media print{nav{display:none}article{break-inside:avoid}header,header p,strong{color:#123}}
+</style>
+<main>
+<header>
+<strong>QWEN3　/　BLOCK $first → $last を統合</strong>
+<h1>検証データの回答比較</h1>
+<p>元モデル　$source<br>統合後　　$dest</p>
+<div class="stats"><span><b>$total</b>検証件数</span><span><b>$same</b>完全一致</span><span><b>$changed</b>差分あり</span><span><b>$flagged</b>要確認</span></div>
+<p>同じ質問・思考オフ・貪欲法・最大 $max_new トークン。完全一致は回答文の比較で、正しさの判定ではありません。<br>要確認には空の回答、上限で終了した回答、置換文字を含む回答を表示します。</p>
+</header>
+<nav>
+<select id="task" aria-label="質問の種類"><option value="">全ての質問</option>$tasks</select>
+<select id="match" aria-label="比較結果"><option value="">全ての結果</option><option value="diff">差分あり</option><option value="same">完全一致</option><option value="flag">要確認</option></select>
+<input type="search" id="query" placeholder="英文・質問・回答を検索" aria-label="検索">
+<output id="count" aria-live="polite">$total / $total 件</output>
+</nav>
+$cards
+</main>
+<script>
+const cards=Array.from(document.querySelectorAll("article"));
+const [task,match,query]=document.querySelectorAll("select,input");
+function filter(){
+  let shown=0;
+  const text=query.value.trim().toLowerCase();
+  for(const card of cards){
+    card.hidden=!!((task.value && card.dataset.task!==task.value)||
+      (match.value && !card.classList.contains(match.value))||
+      !card.textContent.toLowerCase().includes(text));
+    if(!card.hidden)shown++;
+  }
+  document.getElementById("count").textContent=shown+" / "+cards.length+" 件";
+}
+for(const field of [task,match,query])field.addEventListener("input",filter);
+</script>
+</html>

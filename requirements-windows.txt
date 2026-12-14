@@ -1,0 +1,6 @@
+# Install CUDA PyTorch first via setup-windows.cmd.
+transformers==4.57.6
+tokenizers==0.22.2
+safetensors>=0.4.3
+regex
+numpy

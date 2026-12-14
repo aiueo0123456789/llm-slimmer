@@ -1,0 +1,4 @@
+* text=auto
+*.py text eol=lf
+*.cmd text eol=crlf
+*.app/Contents/MacOS/* text eol=lf
